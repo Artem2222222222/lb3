@@ -138,3 +138,32 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
+# Логирование. Уровень приложения меняется переменной LOG_LEVEL без правки кода.
+LOG_LEVEL = env("LOG_LEVEL", default="INFO")
+
+LOGGING = {
+    "version": 1,
+    # Не отключаем логгеры, созданные до применения конфигурации (иначе пропадёт часть сообщений Django).
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{asctime} [{levelname}] {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    # root — всё, что не описано явно: сторонние библиотеки, уровень отсекает их шум.
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        # propagate=False: иначе то же сообщение напечатает и root.
+        "employees": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+    },
+}
