@@ -12,6 +12,8 @@ SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 60
+# 60 секунд — только для проверки стенда: перед реальным релизом значение
+# поднимают до года (31536000), отменить его в браузерах быстро нельзя.
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 

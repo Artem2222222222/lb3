@@ -32,6 +32,8 @@ SECRET_KEY = env("SECRET_KEY")
 # В общих настройках безопасное значение, разработка включает DEBUG в dev.py.
 DEBUG = False
 
+# Пустой список здесь — тоже безопасный дефолт: dev.py разрешает localhost,
+# prod.py берёт реальные домены из переменной ALLOWED_HOSTS.
 ALLOWED_HOSTS = []
 
 
