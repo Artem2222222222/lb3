@@ -94,6 +94,56 @@ curl -X POST http://127.0.0.1:8000/api/employees/ \
 Те же адреса открываются в браузере как browsable API: DRF рисует HTML-форму,
 через которую запросы можно отправлять без curl.
 
+## Настройки и окружение (лабораторная №3)
+
+Настройки разделены на пакет `config/settings/`:
+
+- `base.py` — общее; значения читаются через `django-environ`;
+- `dev.py` — `DEBUG = True`, `ALLOWED_HOSTS = ["localhost", "127.0.0.1"]`;
+- `prod.py` — домены из окружения, HTTPS-редирект, secure-cookies, HSTS, боевая почта.
+
+Точки входа: `manage.py` → `config.settings.dev`, `config/wsgi.py` и `config/asgi.py` → `config.settings.prod`.
+Разово окружение переопределяется флагом: `python manage.py check --deploy --settings=config.settings.prod`.
+
+| Переменная | Назначение |
+|---|---|
+| `SECRET_KEY` | ключ подписи сессий и CSRF-токенов |
+| `DATABASE_URL` | строка подключения к Postgres |
+| `ALLOWED_HOSTS` | домены, на которых работает система в проде |
+| `CSRF_TRUSTED_ORIGINS` | домены, с которых разрешены POST-запросы из браузера |
+| `DB_CONN_MAX_AGE` | сколько секунд держать соединение с базой |
+| `LOG_LEVEL` | уровень логирования приложения (`INFO` по умолчанию) |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_USE_TLS` | почта на стенде |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST_PORT` | нужны docker compose, а не Django |
+
+Список переменных с примерами — в `.env.example`; сам `.env` в репозиторий не попадает.
+`python manage.py check --deploy --settings=config.settings.prod` проходит без предупреждений.
+
+## Своя модель пользователя (лабораторная №3)
+
+`accounts.User` наследует `AbstractUser` и добавляет телефон и карточку сотрудника:
+
+```python
+phone = models.CharField("Телефон", max_length=20, blank=True)
+employee = models.OneToOneField("employees.Employee", on_delete=models.SET_NULL, null=True, blank=True, related_name="user")
+```
+
+Подключена через `AUTH_USER_MODEL = "accounts.User"`, зарегистрирована в админке
+с сохранением штатной формы смены пароля и прав.
+
+**Почему переход на своего пользователя потребовал пересоздания базы.**
+`AUTH_USER_MODEL` подменяет таблицу, на которую ссылаются миграции встроенных приложений:
+`admin.0001_initial` создаёт `django_admin_log` со ссылкой на пользователя и зависит от
+`accounts.0001_initial`. В базе, где миграции уже применены со стандартным `auth_user`,
+`python manage.py migrate` падает с
+`InconsistentMigrationHistory: Migration admin.0001_initial is applied before its dependency accounts.0001_initial`.
+Django не станет перестраивать уже существующую схему, и в живом проекте с данными это
+превратилось бы в ручную миграцию с переносом ссылок. Поэтому документация Django и советует
+заводить свою модель пользователя до первого `migrate`. Здесь база была пересоздана
+(`docker compose down -v`), данные сотрудников и отделов восстановлены из фикстуры,
+выгруженной до пересоздания; суперпользователь заведён заново. В базе теперь `accounts_user`,
+таблицы `auth_group` и `auth_permission` остались — права и группы по-прежнему из `auth`.
+
 ## Скриншоты (лабораторная №1)
 
 Модели в admin panel — приложение «Сотрудники» зарегистрировано:
