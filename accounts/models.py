@@ -19,6 +19,9 @@ class User(AbstractUser):
         verbose_name="Карточка сотрудника",
     )
 
+    def __str__(self) -> str:
+        return self.username
+
     class Meta:
         verbose_name = "пользователь"
         verbose_name_plural = "пользователи"
